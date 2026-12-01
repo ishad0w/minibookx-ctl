@@ -105,3 +105,4 @@ of maintained documentation.
 | [contrib/vbt/build_vbt.py](contrib/vbt/build_vbt.py) | Offline, identity-checked timing builder; does not install firmware |
 | [contrib/bios/setup-options.csv](contrib/bios/setup-options.csv) | Static Setup catalogue; shipped with source, excluded from the runtime bundle |
 | [contrib/i915/](contrib/i915/) | Unbuilt developer RFC and its validation requirements; separate from the controller |
+| [contrib/i915/dsi-link-probe.sh](contrib/i915/dsi-link-probe.sh) | Stock-kernel kprobe timing of the DSI LINK_READY wait; read-only, separate from the controller |

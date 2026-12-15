@@ -26,12 +26,23 @@ hard-coded for one build.
 
 | Requirement | Why |
 |---|---|
-| Root through `sudo` | tracefs and kprobe registration |
-| Kernel lockdown `none` | kprobes are unavailable under lockdown |
-| `CONFIG_KPROBE_EVENTS`, i915 as a module, x86-64 | probe arguments are x86-64 register names |
-| `gawk`, `objdump`, `zstd` or `xz` | offset derivation and the report |
+| Run as the desktop user, with `sudo` | the script calls `sudo` for tracefs and kprobe registration; `cycles` needs the user's session bus and refuses to run as root |
+| No active kernel lockdown (`none`, or no lockdown LSM) | kprobes are unavailable under lockdown |
+| `CONFIG_KPROBE_EVENTS`, x86-64 | probe arguments are x86-64 register names |
+| i915 as a module, plain or compressed with zstd, xz or gzip | offsets are derived from the module file |
+| Linux 7.1 or later, with the wait compiled as a direct call (below) | the probe attaches to `intel_de_wait_us()` |
+| `gawk`, `objdump`, and the matching decompressor | offset derivation and the report |
 | GNOME/Mutter on Wayland | `cycles` only: screen off/on through Mutter's `PowerSaveMode` |
 | `rtcwake`, working S3 | `suspends` only |
+
+In the source, the enable sequence calls `intel_de_wait_for_set_us()`, which
+calls `intel_de_wait_us()`. `setup` looks for a direct `intel_de_wait_us()` call
+inside `gen11_dsi_pre_enable`, which only exists when the compiler inlines across
+source files, as with Clang ThinLTO. CachyOS kernels, on which the results below
+were taken, are built that way. Before Linux 7.1, `intel_de_wait_us()` was an
+inline function in a header, so there is no symbol to probe. On a GCC build
+without LTO, or before 7.1, `setup` stops. It has only been run on CachyOS
+kernels.
 
 The probe does not write display or EC registers. `cycles` and `suspends`
 request ordinary screen-off and suspend operations. Run them while watching the
@@ -40,17 +51,25 @@ panel, so a timed-out enable can be matched to what you see.
 ## Running
 
 ```sh
-./dsi-link-probe.sh setup        # derive offsets, register probes in a private trace instance
-./dsi-link-probe.sh cycles 15    # 15 screen off/on cycles; one result line per wake
-./dsi-link-probe.sh suspends 5   # 5 suspend/resume cycles by RTC alarm
-./dsi-link-probe.sh report       # one line per panel enable, then a summary
-./dsi-link-probe.sh save results # info.txt, trace.txt, report.txt for sharing
-./dsi-link-probe.sh teardown     # remove the probes and trace instance
+./dsi-link-probe.sh setup                 # derive offsets, register probes in a private trace instance
+./dsi-link-probe.sh cycles 15             # 15 screen off/on cycles; one result line per wake
+./dsi-link-probe.sh report                # one line per panel enable, then a summary
+./dsi-link-probe.sh save results-cycles   # info.txt, trace.txt, report.txt for sharing
+./dsi-link-probe.sh clear                 # empty the trace before measuring another path
+./dsi-link-probe.sh suspends 5            # 5 suspend/resume cycles by RTC alarm
+./dsi-link-probe.sh save results-resume
+./dsi-link-probe.sh teardown              # remove the probes and trace instance
 ```
 
+Run it as your desktop user, not with `sudo`; it asks for `sudo` itself.
+Trace each configuration (stock VBT, override) and each path (screen off/on,
+resume) on its own, with `clear` or a new `setup` in between. The summary
+assumes a single ready time, and paths with different ready times share no
+interval. `report results-cycles/trace.txt` re-reads a saved trace offline.
+
 If `setup` cannot find the wait, the driver build differs: for example, a
-changed deadline, a renamed helper or built-in i915. It stops instead of
-guessing.
+changed deadline, a renamed helper, built-in i915 or a build without the direct
+call. It stops instead of guessing.
 
 ## Reading the report
 
@@ -61,10 +80,14 @@ summary: 16 enables, 10 ok, 6 timed out; all enables bound the ready time to (26
 ```
 
 - `ok ... ready in (a, b]`: the link became ready after `a` and by `b` µs.
+- `ok ... ready by the first read at b`: the bit was already set at the first
+  read, so the link may have been ready before the wait began.
 - `TIMEOUT not ready at x`: the read after the deadline still saw the bit
   clear. This is the case that logs `DSI link not ready`.
 - `summary` intersects all intervals. The result holds only if the ready time is
-  roughly constant for a configuration, which the runs below support.
+  roughly constant for a configuration, which the runs below support. When the
+  intervals do not overlap, it says that no constant ready time fits; that is
+  expected when one trace mixes configurations or paths.
 
 ## Results so far
 
@@ -92,8 +115,8 @@ Observations:
 
 ## Reporting your unit
 
-Please open an issue with your `save` directory (`info.txt` holds the kernel,
-the VBT override in use, the product name, the BIOS version and the sleep mode;
-no serials). Results from other panels and BIOS versions are what would turn
+Please open an issue with your `save` directories (`info.txt` holds the kernel,
+the VBT override in use, a checksum of the VBT in use, the panel mode and pixel
+clock, the product name, the BIOS version and the sleep mode; no serials). Results from other panels and BIOS versions are what would turn
 this into evidence for an upstream change. Include whether you saw corruption,
 and on which cycle.

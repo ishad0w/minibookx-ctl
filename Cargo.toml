@@ -21,7 +21,7 @@ required-features = ["systemd-test-fixture"]
 [dependencies]
 libc = "=0.2.189"
 dbus = { version = "=0.9.12", features = ["stdfd"] }
-serde_json = { version = "=1.0.154", default-features = false, features = ["std"] }
+serde_json = { version = "=1.0.157", default-features = false, features = ["std"] }
 
 [lints.clippy]
 # Every FFI or raw-descriptor block states the invariant it relies on.

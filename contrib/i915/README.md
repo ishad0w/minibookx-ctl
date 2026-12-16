@@ -10,6 +10,9 @@ panel may not support these timings. If startup corruption persists, collect
 logs and investigate the readiness failure before choosing a driver change.
 Changing a timeout does not make an unsupported refresh rate usable.
 
+To measure the readiness wait on a stock kernel first, see the
+[timing probe](dsi-link-probe.md).
+
 ## What is known
 
 | Artifact or test | Status |

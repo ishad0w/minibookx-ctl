@@ -27,7 +27,7 @@ check:
 	PYTHONPATH=scripts python3 -m unittest discover -s tests/tooling -p 'test_*.py'
 	python3 tests/tooling/verify_units.py
 	python3 tests/tooling/check_docs.py
-	shellcheck install.sh scripts/*.sh tests/containers/*.sh
+	shellcheck install.sh scripts/*.sh tests/containers/*.sh contrib/i915/*.sh
 
 format:
 	cargo fmt --all

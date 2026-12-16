@@ -12,7 +12,7 @@ archives.
 | dbus-rs | 0.9.12 | MIT OR Apache-2.0; MIT notice retained |
 | libdbus-sys bindings/build | 0.2.7 | MIT OR Apache-2.0; dbus-rs MIT notice retained |
 | Static libdbus client | 1.16.2, separately built from pinned upstream source | AFL-2.1 OR GPL-2.0-or-later; distributed under AFL-2.1 |
-| serde_json / serde_core | 1.0.154 / 1.0.229 | MIT OR Apache-2.0; MIT notices retained |
+| serde_json / serde_core | 1.0.157 / 1.0.230 | MIT OR Apache-2.0; MIT notices retained |
 | itoa | 1.0.18 | MIT OR Apache-2.0; MIT notice retained |
 | memchr | 2.8.3 | MIT OR Unlicense; MIT notice and COPYING retained |
 | zmij | 1.0.23 | MIT; notice retained |
